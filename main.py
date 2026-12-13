@@ -33,8 +33,14 @@ def main():
         if os.path.isfile(path) or os.path.islink(path):
             os.unlink(path)
     out_path = os.path.join(out_dir, "entry.txt")
-    with open(out_path, "w", encoding="utf-8", newline="") as fh:
+    # Write via a temp file in the same directory, then rename, so a
+    # reader never sees a half-written entry.
+    tmp_path = os.path.join(out_dir, ".entry.txt.tmp")
+    with open(tmp_path, "w", encoding="utf-8", newline="") as fh:
         fh.write(LINE)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp_path, out_path)
     with open(out_path, "r", encoding="utf-8") as fh:
         written = fh.read()
     validate(written)
